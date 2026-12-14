@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mi plan diario</title>
-<meta name="claude:search" content="Planificador diario de hábitos y ejercicio para bajar de peso, con checklist por día, contador de calorías comidas con lista de comidas comunes, calendario de cumplimiento, rutina nocturna de brazos con temporizador guiado, registro de actividades con cálculo de calorías, menú y seguimiento de peso. Estilo deportivo limpio en blanco con azul eléctrico, coral y amarillo, tarjetas con sombras suaves. Funciona en el celular como app instalable.">
+<meta name="claude:search" content="Planificador diario de hábitos y ejercicio para bajar de peso, con checklist por día, contador de calorías comidas con lista de comidas comunes, calendario de cumplimiento, rutina nocturna de brazos con temporizador guiado, registro de actividades con cálculo de calorías, menú y seguimiento de peso. Estilo deportivo limpio en blanco con azul eléctrico, coral y amarillo, tarjetas con sombras suaves. Funciona en el celular como app instalable, con pantalla de entrada con usuario y contraseña.">
 <meta name="theme-color" content="#3d6bff">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -61,6 +61,27 @@ label.f{display:grid;gap:4px;font-weight:700;font-size:14px}
  .brand i{width:30px;height:30px;border-radius:50%;background:var(--sun);border:1px solid var(--edge)}
 }
 </style>
+<style>
+#lock{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:var(--pink)}
+#lock.off{display:none}
+#lock form{width:min(380px,100%);display:grid;gap:14px;padding:28px 24px;border-radius:26px;background:var(--card);box-shadow:0 20px 50px rgba(10,30,120,.35)}
+#lock h1{font-size:34px}
+#lock .err{color:var(--tang);font-weight:800;min-height:1.4em;margin:0}
+#lock .rem{display:flex;gap:10px;align-items:center;font-weight:700}
+#lock .rem input{width:22px;min-height:22px;height:22px;accent-color:var(--pink)}
+</style>
+<div id="lock">
+ <form id="lForm" autocomplete="on">
+  <img src="icon-192.png" alt="" width="64" height="64" style="border-radius:18px">
+  <h1>Mi plan</h1>
+  <p class="mute">Entra para ver tu día.</p>
+  <label class="f">Usuario<input id="lUser" name="username" autocomplete="username" autocapitalize="none" required></label>
+  <label class="f">Contraseña<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
+  <label class="rem"><input type="checkbox" id="lRem" checked>Recordarme en este dispositivo</label>
+  <p class="err" id="lErr" aria-live="polite"></p>
+  <button class="btn" type="submit">Entrar</button>
+ </form>
+</div>
 <nav id="nav" aria-label="Secciones">
  <span class="brand"><i></i>Mi plan</span>
  <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
@@ -382,6 +403,7 @@ textarea{min-height:90px;font-size:14px}
     <div class="row"><button class="btn s" type="button" id="bCopy">Copiar respaldo</button><button class="btn s w" type="button" id="bDown">Descargar archivo</button></div>
     <textarea id="bText" style="margin-top:12px" placeholder="Pega aquí un respaldo para restaurarlo"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn s a" type="button" id="bLoad">Restaurar</button><span class="small" id="bMsg" style="font-weight:800"></span></div>
+    <button class="btn s w" type="button" id="lOut" style="margin-top:18px">Cerrar sesión</button>
    </div>
   </div>
  </div>
@@ -691,7 +713,17 @@ $('#bDown').addEventListener('click',()=>{const a=document.createElement('a');a.
 $('#bLoad').addEventListener('click',()=>{try{const r=JSON.parse($('#bText').value);if(!r||typeof r!=='object'||!r.days)throw 0;S={...S,...r,food:r.food||S.food,cfg:{...S.cfg,...(r.cfg||{})}};save();$('#bText').value='';msg('Restaurado.');rProg()}catch(e){msg('Ese texto no es un respaldo válido.')}});
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-show();
+const HASH='3ee4fcb751f1f3f649abb1d5f68445722adc0afa2fdfebb8468e1040b64e3354',AK='mi-plan-auth';
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+let ok=false;try{ok=localStorage.getItem(AK)===HASH||sessionStorage.getItem(AK)===HASH}catch(e){}
+function unlock(){$('#lock').classList.add('off');show()}
+if(ok)unlock();else setTimeout(()=>$('#lUser').focus(),50);
+$('#lForm').addEventListener('submit',async e=>{e.preventDefault();
+ const h=await sha($('#lUser').value.trim().toLowerCase()+':'+$('#lPass').value);
+ if(h!==HASH){$('#lErr').textContent='Usuario o contraseña incorrectos.';$('#lPass').value='';return}
+ try{($('#lRem').checked?localStorage:sessionStorage).setItem(AK,HASH)}catch(e){}
+ $('#lErr').textContent='';$('#lPass').value='';unlock()});
+$('#lOut').addEventListener('click',()=>{try{localStorage.removeItem(AK);sessionStorage.removeItem(AK)}catch(e){}location.hash='inicio';$('#lock').classList.remove('off');$('#lUser').focus()});
 }
 </script>
 </body>
