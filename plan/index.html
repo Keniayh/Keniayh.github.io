@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mi plan diario</title>
-<meta name="claude:search" content="Planificador diario de hábitos y ejercicio para bajar de peso, con checklist por día, contador de calorías comidas con lista de comidas comunes, calendario de cumplimiento, rutina nocturna de brazos con temporizador guiado, registro de actividades con cálculo de calorías, menú y seguimiento de peso. Estilo deportivo limpio en blanco con azul eléctrico, coral y amarillo, tarjetas con sombras suaves. Funciona en el celular como app instalable, con pantalla de entrada con usuario y contraseña.">
+<meta name="claude:search" content="Planificador diario de hábitos y ejercicio para bajar de peso, con checklist por día, contador de calorías comidas con lista de comidas comunes, calendario de cumplimiento, rutina nocturna de brazos con temporizador guiado, registro de actividades con cálculo de calorías, menú y seguimiento de peso. Estilo deportivo limpio en blanco con azul eléctrico, coral y amarillo, tarjetas con sombras suaves. Funciona en el celular como app instalable, con cuenta de usuario y datos sincronizados entre dispositivos.">
 <meta name="theme-color" content="#3d6bff">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -74,10 +74,9 @@ label.f{display:grid;gap:4px;font-weight:700;font-size:14px}
  <form id="lForm" autocomplete="on">
   <img src="icon-192.png" alt="" width="64" height="64" style="border-radius:18px">
   <h1>Mi plan</h1>
-  <p class="mute">Entra para ver tu día.</p>
-  <label class="f">Usuario<input id="lUser" name="username" autocomplete="username" autocapitalize="none" required></label>
+  <p class="mute">Entra para ver tu día. Tus datos se sincronizan entre el celular y el computador.</p>
+  <label class="f">Usuario o correo<input id="lUser" name="username" autocomplete="username" autocapitalize="none" required></label>
   <label class="f">Contraseña<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
-  <label class="rem"><input type="checkbox" id="lRem" checked>Recordarme en este dispositivo</label>
   <p class="err" id="lErr" aria-live="polite"></p>
   <button class="btn" type="submit">Entrar</button>
  </form>
@@ -401,11 +400,11 @@ textarea{min-height:90px;font-size:14px}
      <label class="f">Meta final (kg)<input id="cfMeta" type="number" step="0.1" inputmode="decimal" placeholder="57.5"></label>
      <label class="f">Calorías al día<input id="cfKcal" type="number" step="10" inputmode="numeric" placeholder="1400"></label>
     </div>
-    <p class="mute small" style="margin-top:10px">Se guarda solo en este dispositivo. El peso se usa para calcular las calorías de tus actividades.</p>
+    <p class="mute small" style="margin-top:10px">Se sincroniza con tu cuenta. El peso se usa para calcular las calorías de tus actividades.</p>
    </div>
    <div class="card">
     <h3>Respaldo</h3>
-    <p class="mute small" style="margin:6px 0 12px">Tus datos viven en este navegador. Para pasarlos del computador al celular (o al revés), copia el respaldo en uno y pégalo en el otro.</p>
+    <p class="mute small" style="margin:6px 0 12px">Tus datos se guardan en la nube y en este aparato. Si quieres una copia aparte, descárgala o cópiala aquí.</p>
     <div class="row"><button class="btn s" type="button" id="bCopy">Copiar respaldo</button><button class="btn s w" type="button" id="bDown">Descargar archivo</button></div>
     <textarea id="bText" style="margin-top:12px" placeholder="Pega aquí un respaldo para restaurarlo"></textarea>
     <div class="row" style="margin-top:10px"><button class="btn s a" type="button" id="bLoad">Restaurar</button><span class="small" id="bMsg" style="font-weight:800"></span></div>
@@ -415,14 +414,16 @@ textarea{min-height:90px;font-size:14px}
  </div>
 </section>
 
+<script src="supabase.js"></script>
 <script>
 {
 const K='mi-plan-v1';
-let S={days:{},pesos:[],acts:[],rutas:[],food:{},cfg:{nombre:'',inicio:'2026-12-14',inicial:'',meta1:'',meta:'',kcal:'1400'}};
+const DEF=()=>({days:{},pesos:[],acts:[],rutas:[],food:{},cfg:{nombre:'',inicio:'2026-12-14',inicial:'',meta1:'',meta:'',kcal:'1400'}});
+let S=DEF(),uid=null,pending=false,pushT=null,push=async()=>{};
 try{const r=JSON.parse(localStorage.getItem(K)||'null');if(r){S={...S,...r,cfg:{...S.cfg,...(r.cfg||{})}}}}catch(e){}
 let toastT;
 function toast(t,bad){const el=document.getElementById('toast');if(!el)return;el.textContent=t;el.className='on'+(bad?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>el.className='',bad?6000:1400)}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));if(JSON.parse(localStorage.getItem(K)||'null')===null)throw 0;toast('Guardado')}catch(e){toast('No se pudo guardar: este navegador no deja guardar datos. Sal del modo incógnito o abre la app desde Safari o Chrome normal.',1)}};
+const save=()=>{S._t=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(uid){clearTimeout(pushT);pushT=setTimeout(()=>push(),600)}else toast('Guardado')};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -721,17 +722,40 @@ $('#bDown').addEventListener('click',()=>{const a=document.createElement('a');a.
 $('#bLoad').addEventListener('click',()=>{try{const r=JSON.parse($('#bText').value);if(!r||typeof r!=='object'||!r.days)throw 0;S={...S,...r,food:r.food||S.food,cfg:{...S.cfg,...(r.cfg||{})}};save();$('#bText').value='';msg('Restaurado.');rProg()}catch(e){msg('Ese texto no es un respaldo válido.')}});
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-const HASH='3ee4fcb751f1f3f649abb1d5f68445722adc0afa2fdfebb8468e1040b64e3354',AK='mi-plan-auth';
-async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-let ok=false;try{ok=localStorage.getItem(AK)===HASH||sessionStorage.getItem(AK)===HASH}catch(e){}
+const SB_URL='https://desglilufbvqoixtpcit.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRlc2dsaWx1ZmJ2cW9peHRwY2l0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzcyNzIsImV4cCI6MjExMjg1MzI3Mn0.HoI4gmQNS8RGjvpHKNGKNWmXoOq_-5EMa0ntm-Vz-w8',APP='mi-plan';
+let sb=null;try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){}
+const hasLocal=()=>Object.keys(S.days).length||S.pesos.length||S.acts.length||Object.keys(S.food||{}).length;
+push=async()=>{if(!sb||!uid)return;const{error}=await sb.from('app_data').upsert({user_id:uid,app:APP,clave:'main',data:S});if(error){pending=true;toast('Guardado en este aparato. Se sube a la nube cuando haya internet.')}else{pending=false;toast('Guardado en la nube')}};
+async function pull(){
+ if(!sb||!uid)return false;
+ const{data,error}=await sb.from('app_data').select('data').eq('app',APP).eq('clave','main').maybeSingle();
+ if(error)return false;
+ const r=data&&data.data,lt=S._t||(hasLocal()?1:0),rt=r?(r._t||1):0;
+ if(r&&rt>lt){S={...DEF(),...r,cfg:{...DEF().cfg,...(r.cfg||{})}};try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}return true}
+ if(lt>rt)push();
+ return false;
+}
 function unlock(){$('#lock').classList.add('off');show()}
-if(ok)unlock();else setTimeout(()=>$('#lUser').focus(),50);
+function lockUp(){$('#lock').classList.remove('off');setTimeout(()=>$('#lUser').focus(),50)}
+const lErr=t=>{$('#lErr').textContent=t};
+(async()=>{
+ if(!sb){lErr('No se pudo cargar la conexión. Revisa el internet y recarga.');return}
+ const{data}=await sb.auth.getSession();
+ if(data&&data.session){uid=data.session.user.id;unlock();if(await pull())show()}else lockUp();
+})();
 $('#lForm').addEventListener('submit',async e=>{e.preventDefault();
- const h=await sha($('#lUser').value.trim().toLowerCase()+':'+$('#lPass').value);
- if(h!==HASH){$('#lErr').textContent='Usuario o contraseña incorrectos.';$('#lPass').value='';return}
- try{($('#lRem').checked?localStorage:sessionStorage).setItem(AK,HASH)}catch(e){}
- $('#lErr').textContent='';$('#lPass').value='';unlock()});
-$('#lOut').addEventListener('click',()=>{try{localStorage.removeItem(AK);sessionStorage.removeItem(AK)}catch(e){}location.hash='inicio';$('#lock').classList.remove('off');$('#lUser').focus()});
+ if(!sb)return lErr('No se pudo cargar la conexión. Revisa el internet y recarga.');
+ const u=$('#lUser').value.trim(),pw=$('#lPass').value;let email=u;lErr('Entrando…');
+ try{
+  if(!u.includes('@')){const{data,error}=await sb.rpc('email_de_usuario',{p_username:u});if(error)throw error;if(!data){lErr('Usuario o contraseña incorrectos.');return}email=data}
+  const{data,error}=await sb.auth.signInWithPassword({email,password:pw});
+  if(error){lErr('Usuario o contraseña incorrectos.');$('#lPass').value='';return}
+  uid=data.user.id;lErr('');$('#lPass').value='';await pull();unlock();
+ }catch(err){lErr('Sin conexión. Conéctate a internet para entrar.')}
+});
+$('#lOut').addEventListener('click',async()=>{try{await sb.auth.signOut()}catch(e){}uid=null;location.hash='inicio';lockUp()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&uid)pull().then(c=>{if(c)show()})});
+addEventListener('online',()=>{if(pending)push()});
 }
 </script>
 </body>
