@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mi plan diario</title>
-<meta name="claude:search" content="Planificador diario de hábitos y ejercicio para bajar de peso, con checklist por día, calendario de cumplimiento, rutina nocturna de brazos con temporizador guiado, registro de actividades con cálculo de calorías, menú y seguimiento de peso. Estilo deportivo limpio en blanco con azul eléctrico, coral y amarillo, tarjetas con sombras suaves. Funciona en el celular como app instalable.">
+<meta name="claude:search" content="Planificador diario de hábitos y ejercicio para bajar de peso, con checklist por día, contador de calorías comidas con lista de comidas comunes, calendario de cumplimiento, rutina nocturna de brazos con temporizador guiado, registro de actividades con cálculo de calorías, menú y seguimiento de peso. Estilo deportivo limpio en blanco con azul eléctrico, coral y amarillo, tarjetas con sombras suaves. Funciona en el celular como app instalable.">
 <meta name="theme-color" content="#3d6bff">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -125,6 +125,7 @@ label.f{display:grid;gap:4px;font-weight:700;font-size:14px}
    <div class="stat" style="background:var(--tang)"><b id="sRacha">0</b><span>días de racha</span></div>
    <div class="stat" style="background:var(--aqua)"><b id="sAgua">0/8</b><span>vasos de agua hoy</span></div>
    <div class="stat" style="background:var(--sun)"><b id="sKcal">0</b><span>kcal quemadas hoy</span></div>
+   <div class="stat" style="background:#fff"><b id="sCom">0</b><span id="sComL">kcal comidas hoy</span></div>
    <div class="stat" style="background:var(--lav)"><b id="sDia">1</b><span>día del plan</span></div>
   </div>
   <div class="grid2 sec">
@@ -178,6 +179,12 @@ label.f{display:grid;gap:4px;font-weight:700;font-size:14px}
 .f3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px}
 .prev{font:900 28px Rubik,sans-serif}
 .rutas{display:flex;flex-wrap:wrap;gap:8px}
+.bal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px;text-align:center}
+.bal b{display:block;font:900 clamp(26px,6vw,40px)/1.1 Rubik,sans-serif}
+.bal span{font-weight:700;font-size:14px;color:var(--mute)}
+#bBar.over{background:var(--tang)}
+.food{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 12px;border-radius:14px;background:var(--soft)}
+.food b{font:800 17px Rubik,sans-serif}
 .rutas button{border:1px solid var(--edge);border-radius:999px;background:var(--card);padding:6px 12px;font-weight:700;min-height:40px}
 </style>
 <section id="v-hoy" class="view sec">
@@ -191,6 +198,22 @@ label.f{display:grid;gap:4px;font-weight:700;font-size:14px}
   <p class="small" style="font-weight:800" id="dPct"></p>
   <div id="dNote"></div>
   <div class="groups">
+   <div class="card" style="grid-column:1/-1">
+    <span class="ghead" style="background:var(--pink);color:#fff">Calorías del día</span>
+    <div class="bal"><div><b id="bCom">0</b><span>comidas</span></div><div><b id="bQue">0</b><span>quemadas</span></div><div><b id="bRes">0</b><span id="bResL">te quedan</span></div></div>
+    <div class="bar"><i id="bBar"></i></div>
+    <p class="mute small" id="bTxt"></p>
+    <p style="font-weight:800;margin:16px 0 8px">¿Comiste algo por fuera del plan? Anótalo</p>
+    <input id="fBus" type="search" placeholder="Busca: empanada, pandebono, gaseosa" autocomplete="off">
+    <div class="rutas" id="fSug" style="margin-top:10px"></div>
+    <form id="fForm" class="row" style="margin-top:12px;align-items:end">
+     <label class="f" style="flex:2 1 160px">Otra comida<input id="fNom" type="text" maxlength="40" placeholder="Arepa de huevo"></label>
+     <label class="f" style="flex:1 1 90px">Calorías<input id="fKcal" type="number" inputmode="numeric" min="1" max="3000" placeholder="350"></label>
+     <button class="btn s" type="submit">Agregar</button>
+    </form>
+    <p class="mute small" style="margin-top:8px">Las calorías de la lista son aproximadas para porciones normales. Si no sabes una, búscala en el empaque o en una app como FatSecret.</p>
+    <div class="acts" id="fList"></div>
+   </div>
    <div class="card" style="grid-column:1/-1">
     <span class="ghead" style="background:var(--aqua)">Agua</span>
     <p class="mute small">Toca un vaso cada vez que te tomes uno. La meta son 8 vasos (2 litros).</p>
@@ -349,6 +372,7 @@ textarea{min-height:90px;font-size:14px}
      <label class="f">Peso inicial (kg)<input id="cfInicial" type="number" step="0.1" inputmode="decimal" placeholder="69"></label>
      <label class="f">Primera meta (kg)<input id="cfMeta1" type="number" step="0.1" inputmode="decimal" placeholder="63.5"></label>
      <label class="f">Meta final (kg)<input id="cfMeta" type="number" step="0.1" inputmode="decimal" placeholder="57.5"></label>
+     <label class="f">Calorías al día<input id="cfKcal" type="number" step="10" inputmode="numeric" placeholder="1400"></label>
     </div>
     <p class="mute small" style="margin-top:10px">Se guarda solo en este dispositivo. El peso se usa para calcular las calorías de tus actividades.</p>
    </div>
@@ -366,7 +390,7 @@ textarea{min-height:90px;font-size:14px}
 <script>
 {
 const K='mi-plan-v1';
-let S={days:{},pesos:[],acts:[],rutas:[],cfg:{nombre:'',inicio:'2026-12-14',inicial:'',meta1:'',meta:''}};
+let S={days:{},pesos:[],acts:[],rutas:[],food:{},cfg:{nombre:'',inicio:'2026-12-14',inicial:'',meta1:'',meta:'',kcal:'1400'}};
 try{const r=JSON.parse(localStorage.getItem(K)||'null');if(r){S={...S,...r,cfg:{...S.cfg,...(r.cfg||{})}}}}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const $=s=>document.querySelector(s);
@@ -449,6 +473,13 @@ function kcal(t,min,km){
  if(min>0)return{v:Math.round(a.met*kg*min/60),how:'Intensidad '+a.met+' MET × '+fmt1(kg)+' kg × '+min+' min'};
  return{v:0,how:''};
 }
+const FOODS=[['Empanada frita',280],['Empanada al horno',200],['Pandebono',220],['Almojábana',200],['Buñuelo',200],['Arepa blanca pequeña',150],['Arepa con queso',300],['Arepa de huevo',400],['Papa rellena',350],['Pastel de pollo',400],['Pan francés pequeño',120],['Tajada de pan blanco',80],['Tamal',500],['Natilla (porción)',200],['Bandeja paisa',1200],['Hamburguesa',550],['Pizza (porción)',280],['Perro caliente',400],['Salchipapa',700],['Chicharrón (porción)',300],['Tajadas de maduro fritas',200],['Arroz (1 taza)',200],['Papas fritas (porción)',320],['Paquete de papas',160],['Galletas (paquete)',150],['Chocolatina',120],['Helado de cono',220],['Torta (porción)',350],['Gaseosa 400 ml',170],['Jugo natural con azúcar',150],['Avena de caja',200],['Pony Malta',160],['Cerveza lata',140],['Aguardiente (trago)',75],['Ron (trago)',70],['Tinto con azúcar',40],['Chocolate en leche',180],['Fruta (porción)',70],['Yogur con azúcar',150],['Maní (puñado)',170]];
+const KM={desayuno:350,mer1:150,almuerzo:475,mer2:150,cena:300};
+const metaK=()=>num(S.cfg.kcal)||1400;
+const extras=k=>(S.food[k]||[]);
+function plan(k){const dd=S.days[k]||{},w=parse(k).getDay();let s=0;for(const id in KM)if(dd[id])s+=id==='almuerzo'&&w===0?700:KM[id];return s}
+const comido=k=>plan(k)+extras(k).reduce((a,f)=>a+f.kcal,0);
+const sinTilde=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const kcalDia=k=>S.acts.filter(a=>a.f===k).reduce((s,a)=>s+a.kcal,0);
 
 // Navegación
@@ -475,6 +506,7 @@ function rInicio(){
  $('#sRacha').textContent=racha();
  $('#sAgua').textContent=Math.min((S.days[k]||{}).agua||0,8)+'/8';
  $('#sKcal').textContent=kcalDia(k);
+ const co=comido(k),mk=metaK();$('#sCom').textContent=co.toLocaleString('es-CO');$('#sComL').textContent='de '+mk.toLocaleString('es-CO')+' kcal comidas hoy';
  $('#sDia').textContent=Math.max(dn,0);
  // camino
  const ini=num(S.cfg.inicial),meta=num(S.cfg.meta),m1=num(S.cfg.meta1),act=pesoActual();
@@ -505,13 +537,33 @@ function rHoy(){
  $('#dNote').innerHTML=n?'<p class="note">'+esc(n)+'</p>':'';
  $('#dCups').innerHTML=Array.from({length:8},(_,i)=>'<button class="cup" type="button" data-i="'+i+'" aria-label="Vaso '+(i+1)+'">'+cupSvg(i<(dd.agua||0))+'</button>').join('');
  $('#dGroups').innerHTML=tasks(cur).map(g=>'<div class="card"><span class="ghead" style="background:'+g.c+'">'+g.h+'</span>'+g.i.map(x=>'<label class="task"><input type="checkbox" data-id="'+x[0]+'"'+(dd[x[0]]?' checked':'')+'><span><b>'+(x[3]?'<span class="code">'+x[3]+'</span>':'')+esc(x[1])+'</b>'+(x[2]?'<small>'+esc(x[2])+'</small>':'')+(x[0]==='rutina'?'<small><a href="#rutina">Abrir la rutina guiada</a></small>':'')+'</span></label>').join('')+'</div>').join('');
- rActs();upd();
+ rActs();fSug();upd();
 }
-function upd(){const p=pct(key(cur));$('#dBar').style.width=p+'%';$('#dPct').textContent=p+'% del día cumplido'+(p>=100?' · lo lograste':'')}
+function rBal(){
+ const k=key(cur),c=comido(k),q=kcalDia(k),m=metaK(),r=m-c;
+ $('#bCom').textContent=c.toLocaleString('es-CO');$('#bQue').textContent=q.toLocaleString('es-CO');
+ $('#bRes').textContent=Math.abs(r).toLocaleString('es-CO');$('#bResL').textContent=r>=0?'te quedan':'te pasaste';
+ $('#bRes').style.color=r>=0?'':'var(--tang)';
+ const b=$('#bBar');b.style.width=Math.min(100,c/m*100)+'%';b.classList.toggle('over',r<0);
+ $('#bTxt').textContent='Meta '+m.toLocaleString('es-CO')+' kcal. Plan marcado: '+plan(k)+' · extras: '+(c-plan(k))+'. Las comidas del plan se suman solas al marcarlas. Lo que quemas va aparte: no lo vuelvas a comer.';
+ const L=extras(k);
+ $('#fList').innerHTML=L.map(f=>'<div class="food"><span>'+esc(f.n)+'</span><b>'+f.kcal+' kcal</b><button class="x" type="button" data-fd="'+f.id+'" aria-label="Borrar">×</button></div>').join('');
+}
+function fSug(){
+ const q=sinTilde($('#fBus').value.trim());
+ const L=(q?FOODS.filter(f=>sinTilde(f[0]).includes(q)):FOODS.slice(0,10)).slice(0,14);
+ $('#fSug').innerHTML=L.length?L.map(f=>'<button type="button" data-f="'+FOODS.indexOf(f)+'">'+esc(f[0])+' · '+f[1]+'</button>').join(''):'<span class="small mute">No está en la lista: agrégala abajo con sus calorías.</span>';
+}
+function addFood(n,kcal){const k=key(cur);(S.food[k]||(S.food[k]=[])).push({id:Date.now().toString(36),n,kcal:Math.round(kcal)});save();rBal()}
+function upd(){rBal();const p=pct(key(cur));$('#dBar').style.width=p+'%';$('#dPct').textContent=p+'% del día cumplido'+(p>=100?' · lo lograste':'')}
 function rActs(){
  const k=key(cur),L=S.acts.filter(a=>a.f===k);
  $('#dActs').innerHTML=L.length?L.map(a=>{const t=ACT[a.t]||ACT.otra;return'<div class="act"><span class="ic" style="background:'+t.c+'">'+t.ab+'</span><span><b>'+esc(t.n)+'</b><span class="small mute">'+[a.min?a.min+' min':'',a.km?fmt1(a.km)+' km':'',a.nota?esc(a.nota):''].filter(Boolean).join(' · ')+'</span></span><span class="row" style="flex-wrap:nowrap"><span class="k">'+a.kcal+'<small class="small"> kcal</small></span><button class="x" type="button" data-del="'+a.id+'" aria-label="Borrar">×</button></span></div>'}).join('')+'<p style="font-weight:800;text-align:right">Total: '+kcalDia(k)+' kcal</p>':'<div class="empty">Todavía no hay actividades este día.</div>';
 }
+$('#fBus').addEventListener('input',fSug);
+$('#fSug').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=FOODS[+b.dataset.f];addFood(f[0],f[1])});
+$('#fForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#fNom').value.trim(),c=num($('#fKcal').value);if(!n||!c)return;addFood(n,c);$('#fNom').value='';$('#fKcal').value=''});
+$('#fList').addEventListener('click',e=>{const b=e.target.closest('[data-fd]');if(!b)return;const k=key(cur);S.food[k]=extras(k).filter(f=>f.id!==b.dataset.fd);save();rBal()});
 $('#dPrev').addEventListener('click',()=>{cur=addD(cur,-1);rHoy()});
 $('#dNext').addEventListener('click',()=>{cur=addD(cur,1);rHoy()});
 $('#dCups').addEventListener('click',e=>{const b=e.target.closest('.cup');if(!b)return;const d=day(key(cur)),i=+b.dataset.i;d.agua=(d.agua||0)===i+1?i:i+1;save();rHoy()});
@@ -599,7 +651,7 @@ function rMenu(){
 
 // PROGRESO
 function rProg(){
- const c=S.cfg;$('#cfNombre').value=c.nombre;$('#cfInicio').value=c.inicio;$('#cfInicial').value=c.inicial;$('#cfMeta1').value=c.meta1;$('#cfMeta').value=c.meta;
+ const c=S.cfg;$('#cfNombre').value=c.nombre;$('#cfInicio').value=c.inicio;$('#cfInicial').value=c.inicial;$('#cfMeta1').value=c.meta1;$('#cfMeta').value=c.meta;$('#cfKcal').value=c.kcal;
  if(!$('#pFecha').value)$('#pFecha').value=key(now0());
  const P=[...S.pesos].sort((a,b)=>a.f<b.f?-1:1),ini=num(c.inicial),act=pesoActual(),meta=num(c.meta);
  const t=now0(),last7=Array.from({length:7},(_,i)=>key(addD(t,-i)));
@@ -630,13 +682,13 @@ function drawK(){
  svg.innerHTML=D.map((d,i)=>{const h=V[i]/mx*(H-T-B),x=L+i*bw;return'<rect x="'+(x+3)+'" y="'+(H-B-h)+'" width="'+(bw-6)+'" height="'+Math.max(h,2)+'" rx="5" fill="'+(key(d)===key(t)?'#ff6b5a':'#3d6bff')+'"/>'+(V[i]&&bw>22?'<text x="'+(x+bw/2)+'" y="'+(H-B-h-6)+'" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor">'+V[i]+'</text>':'')+'<text x="'+(x+bw/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">'+d.getDate()+'</text>'}).join('');
 }
 const ro=new ResizeObserver(()=>{if($('#v-progreso').classList.contains('on')){drawP();drawK()}});ro.observe($('#pChart'));
-[['#cfNombre','nombre'],['#cfInicio','inicio'],['#cfInicial','inicial'],['#cfMeta1','meta1'],['#cfMeta','meta']].forEach(([s,k])=>$(s).addEventListener('change',e=>{S.cfg[k]=e.target.value.trim();if(k==='inicio'&&!S.cfg.inicio)S.cfg.inicio='2026-12-14';save();rProg()}));
+[['#cfNombre','nombre'],['#cfInicio','inicio'],['#cfInicial','inicial'],['#cfMeta1','meta1'],['#cfMeta','meta'],['#cfKcal','kcal']].forEach(([s,k])=>$(s).addEventListener('change',e=>{S.cfg[k]=e.target.value.trim();if(k==='inicio'&&!S.cfg.inicio)S.cfg.inicio='2026-12-14';save();rProg()}));
 $('#pForm').addEventListener('submit',e=>{e.preventDefault();const f=$('#pFecha').value,kg=num($('#pKg').value);if(!f||!kg)return;S.pesos=S.pesos.filter(p=>p.f!==f);S.pesos.push({f,kg});const d=day(f);if(parse(f).getDay()===1)d.pesar=1;save();$('#pKg').value='';rProg()});
 $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-pd]');if(!b)return;S.pesos=S.pesos.filter(p=>p.f!==b.dataset.pd);save();rProg()});
 const msg=t=>{$('#bMsg').textContent=t;setTimeout(()=>$('#bMsg').textContent='',3500)};
 $('#bCopy').addEventListener('click',async()=>{const j=JSON.stringify(S);try{await navigator.clipboard.writeText(j);msg('Copiado. Pégalo en el otro dispositivo.')}catch(e){$('#bText').value=j;$('#bText').select();msg('Cópialo desde el cuadro de abajo.')}});
 $('#bDown').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='mi-plan-respaldo-'+key(now0())+'.json';document.body.appendChild(a);a.click();a.remove()});
-$('#bLoad').addEventListener('click',()=>{try{const r=JSON.parse($('#bText').value);if(!r||typeof r!=='object'||!r.days)throw 0;S={...S,...r,cfg:{...S.cfg,...(r.cfg||{})}};save();$('#bText').value='';msg('Restaurado.');rProg()}catch(e){msg('Ese texto no es un respaldo válido.')}});
+$('#bLoad').addEventListener('click',()=>{try{const r=JSON.parse($('#bText').value);if(!r||typeof r!=='object'||!r.days)throw 0;S={...S,...r,food:r.food||S.food,cfg:{...S.cfg,...(r.cfg||{})}};save();$('#bText').value='';msg('Restaurado.');rProg()}catch(e){msg('Ese texto no es un respaldo válido.')}});
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 show();
