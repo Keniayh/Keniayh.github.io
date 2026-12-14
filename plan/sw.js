@@ -1,4 +1,4 @@
-const V = 'mi-plan-v4';
+const V = 'mi-plan-v5';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -14,14 +14,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.open(V).then(c =>
-      c.match(e.request).then(hit => {
-        const net = fetch(e.request).then(r => {
-          if (r && r.ok && (r.type === 'basic' || r.type === 'cors')) c.put(e.request, r.clone());
-          return r;
-        }).catch(() => hit);
-        return hit || net;
-      })
-    )
+    fetch(e.request).then(r => {
+      if (r && r.ok && r.type === 'basic') {
+        const copy = r.clone();
+        caches.open(V).then(c => c.put(e.request, copy));
+      }
+      return r;
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('index.html')))
   );
 });

@@ -82,6 +82,12 @@ label.f{display:grid;gap:4px;font-weight:700;font-size:14px}
   <button class="btn" type="submit">Entrar</button>
  </form>
 </div>
+<style>
+#toast{position:fixed;z-index:90;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;max-width:min(92vw,420px);padding:10px 18px;border-radius:999px;background:var(--dark);color:#fff;font-weight:800;text-align:center;box-shadow:0 10px 30px rgba(10,30,120,.3);transition:opacity .2s,transform .2s}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.bad{background:var(--tang);border-radius:18px}
+@media(min-width:860px){#toast{bottom:28px}}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
 <nav id="nav" aria-label="Secciones">
  <span class="brand"><i></i>Mi plan</span>
  <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
@@ -414,7 +420,9 @@ textarea{min-height:90px;font-size:14px}
 const K='mi-plan-v1';
 let S={days:{},pesos:[],acts:[],rutas:[],food:{},cfg:{nombre:'',inicio:'2026-12-14',inicial:'',meta1:'',meta:'',kcal:'1400'}};
 try{const r=JSON.parse(localStorage.getItem(K)||'null');if(r){S={...S,...r,cfg:{...S.cfg,...(r.cfg||{})}}}}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+let toastT;
+function toast(t,bad){const el=document.getElementById('toast');if(!el)return;el.textContent=t;el.className='on'+(bad?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>el.className='',bad?6000:1400)}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));if(JSON.parse(localStorage.getItem(K)||'null')===null)throw 0;toast('Guardado')}catch(e){toast('No se pudo guardar: este navegador no deja guardar datos. Sal del modo incógnito o abre la app desde Safari o Chrome normal.',1)}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
